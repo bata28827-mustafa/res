@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر المخزون</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#15171B;
+    --surface:#1D2025;
+    --surface2:#24272D;
+    --border:#33373E;
+    --border-soft:#292C32;
+    --text:#ECE9E2;
+    --text-dim:#9A9C9F;
+    --text-faint:#6C6E72;
+    --brass:#C9A227;
+    --brass-bg:#2A2415;
+    --rust:#C85A34;
+    --rust-bg:#2E1B14;
+    --sage:#7EAE6E;
+    --sage-bg:#1C2618;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Tajawal',sans-serif;min-height:100vh;padding:28px 20px 60px;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  h1,h2,h3{font-family:'Cairo',sans-serif;margin:0;}
+  .header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;padding-bottom:20px;border-bottom:2px solid var(--brass);margin-bottom:8px;}
+  .header .title-block h1{font-size:26px;font-weight:800;color:var(--text);}
+  .header .title-block p{margin:4px 0 0;color:var(--text-dim);font-size:13.5px;}
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .hint{font-size:11.5px;color:var(--text-faint);margin:0 0 22px;}
+  .btn{font-family:'Tajawal',sans-serif;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:10px 18px;border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s;}
+  .btn:hover{border-color:var(--text-faint);}
+  .btn-primary{background:var(--brass);color:#20190A;border-color:var(--brass);font-weight:700;}
+  .btn-primary:hover{background:#DDB438;}
+  .btn-ghost{background:transparent;}
+  .btn-sm{padding:5px 10px;font-size:12.5px;border-radius:6px;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+  .stat{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:14px 16px;border-right:3px solid var(--brass);}
+  .stat.alert{border-right-color:var(--rust);}
+  .stat.ok{border-right-color:var(--sage);}
+  .stat .num{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;}
+  .stat .lbl{font-size:12.5px;color:var(--text-dim);margin-top:2px;}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;border-bottom:1px solid var(--border-soft);}
+  .tab{padding:10px 4px;margin-left:22px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;color:var(--text-faint);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .tab.active{color:var(--brass);border-bottom-color:var(--brass);}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center;}
+  .toolbar input[type=text], .toolbar select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-family:'Tajawal',sans-serif;font-size:13.5px;}
+  .toolbar input[type=text]{flex:1;min-width:160px;}
+  .toggle-chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dim);cursor:pointer;user-select:none;}
+  .toggle-chip.on{border-color:var(--rust);color:var(--rust);background:var(--rust-bg);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+  .item-card{position:relative;background:var(--surface);border:1px solid var(--border-soft);border-radius:8px;padding:16px 16px 14px;background-image:radial-gradient(circle at 6px 0, transparent 5px, var(--surface) 5.5px);background-position:top;background-size:100% 12px;background-repeat:no-repeat;}
+  .item-card.low{border-color:#4A2B1D;}
+  .item-card .eyebrow{font-size:11px;letter-spacing:.04em;color:var(--text-faint);text-transform:uppercase;}
+  .item-card h3{font-size:16px;margin:4px 0 2px;font-weight:700;}
+  .item-code{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);margin-bottom:10px;}
+  .item-code b{color:var(--text-dim);}
+  .item-code .icon-link{margin-right:8px;}
+  .item-card .qty-row{display:flex;align-items:baseline;gap:6px;margin-bottom:4px;}
+  .item-card .qty{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;}
+  .item-card .unit{font-size:12.5px;color:var(--text-dim);}
+  .item-card .thresh{font-size:11.5px;color:var(--text-faint);margin-bottom:12px;}
+  .badge-low{display:inline-block;background:var(--rust-bg);color:var(--rust);font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:12px;margin-bottom:10px;}
+  .item-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .qty-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;}
+  .qty-btn[data-act=stockin]{border-color:var(--brass);color:var(--brass);}
+  .qty-btn[data-act=withdraw]{border-color:var(--rust);color:var(--rust);}
+  .item-actions .spacer{flex:1;}
+  .icon-link{font-size:12px;color:var(--text-faint);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+  .icon-link:hover{color:var(--text);}
+  .icon-link.danger:hover{color:var(--rust);}
+  .lock-tag{font-size:10px;color:var(--brass);border:1px solid var(--brass);border-radius:10px;padding:1px 7px;margin-right:6px;}
+  .empty{text-align:center;padding:60px 20px;color:var(--text-dim);border:1px dashed var(--border);border-radius:var(--radius);}
+  .empty h3{color:var(--text);margin-bottom:6px;font-size:16px;}
+  .log-list{display:flex;flex-direction:column;gap:2px;}
+  .log-day{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border-soft);}
+  .log-day:first-child{margin-top:0;}
+  .log-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12.8px;border-bottom:1px dotted var(--border-soft);flex-wrap:wrap;}
+  .log-row:hover{background:var(--surface);}
+  .log-time{color:var(--text-faint);min-width:44px;}
+  .log-item{color:var(--text);min-width:110px;font-weight:600;font-family:'Tajawal',sans-serif;font-size:13px;}
+  .log-delta{min-width:78px;font-weight:600;}
+  .log-delta.pos{color:var(--sage);}
+  .log-delta.neg{color:var(--rust);}
+  .log-note{flex:1;color:var(--text-dim);font-family:'Tajawal',sans-serif;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .overlay{position:fixed;inset:0;background:rgba(10,11,13,.68);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;width:100%;max-width:400px;max-height:88vh;overflow:auto;}
+  .modal h2{font-size:17px;margin-bottom:16px;}
+  .modal p.desc{color:var(--text-dim);font-size:13px;margin:-8px 0 16px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:5px;}
+  .field input, .field select, .field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:9px 11px;border-radius:7px;font-family:'Tajawal',sans-serif;font-size:14px;}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
+  .err{color:var(--rust);font-size:12px;margin-top:4px;display:none;}
+  .err.show{display:block;}
+  #scan-reader{width:100%;border-radius:8px;overflow:hidden;background:#000;min-height:180px;margin-bottom:14px;}
+  .shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+  .shelf-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:8px;padding:14px;text-align:center;}
+  .shelf-card .eyebrow{font-size:11px;letter-spacing:.04em;color:var(--text-faint);text-transform:uppercase;}
+  .shelf-card h3{font-size:14.5px;margin:3px 0 10px;font-weight:700;}
+  .shelf-qr{display:flex;justify-content:center;margin-bottom:10px;background:#fff;border-radius:6px;padding:8px;}
+  .shelf-card .code{font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:1px;color:var(--text-dim);margin-bottom:10px;}
+  .scan-divider{display:flex;align-items:center;gap:10px;color:var(--text-faint);font-size:12px;margin:14px 0;}
+  .scan-divider::before, .scan-divider::after{content:'';flex:1;height:1px;background:var(--border-soft);}
+  .nfc-row{margin-bottom:14px;}
+  @media(max-width:520px){
+    .header{flex-direction:column;align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="title-block">
+      <h1>دفتر المخزون</h1>
+      <p>تحكم في مواد المطبخ والمخزن، وكل حركة تُسجَّل تلقائيًا</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-scan">مسح صنف</button>
+      <button class="btn" id="btn-export-excel">⬇ تصدير Excel</button>
+      <button class="btn btn-primary" id="btn-add">+ إضافة صنف جديد</button>
+    </div>
+  </div>
+  <p class="hint">إضافة كمية أو حذف صنف يتطلبان كلمة مرور. السحب يتطلب تعبئة نموذج موظف. لتشغيل الكاميرا أو NFC، افتح الملف مباشرة في المتصفح (أو من خلال رابط https) وامنح إذن الوصول.</p>
+  <p class="hint" id="data-safety-row">
+    تُحفظ البيانات محليًا في هذا المتصفح على هذا الجهاز فقط (localStorage) — لا اتصال بأي خادم خارجي.
+    لحماية بياناتك من الضياع عند تغيير المتصفح أو الجهاز أو مسح ذاكرة التصفح، خذ نسخة احتياطية دوريًا:
+    <span class="icon-link" id="btn-backup">تنزيل نسخة احتياطية (JSON)</span> ·
+    <span class="icon-link" id="btn-restore">استيراد نسخة احتياطية</span>
+    <input type="file" id="restore-file" accept="application/json" style="display:none">
+  </p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="inv">المخزون</div>
+    <div class="tab" data-tab="shelves">الأصناف</div>
+    <div class="tab" data-tab="log">سجل الحركات</div>
+  </div>
+
+  <div id="view-inv">
+    <div class="toolbar">
+      <input type="text" id="inv-search" placeholder="ابحث عن صنف...">
+      <select id="inv-cat"></select>
+      <div class="toggle-chip" id="inv-lowonly">منخفض فقط</div>
+    </div>
+    <div id="inv-grid"></div>
+  </div>
+
+  <div id="view-shelves" style="display:none">
+    <div class="toolbar">
+      <input type="text" id="shelf-search" placeholder="ابحث عن صنف...">
+      <button class="btn" id="btn-shelf-nfc">قراءة NFC</button>
+      <button class="btn" id="btn-add-cat">+ إضافة تصنيف</button>
+      <button class="btn btn-primary" id="btn-add2">+ إضافة صنف جديد</button>
+    </div>
+    <div id="shelf-nfc-status" class="hint" style="display:none;margin-bottom:14px"></div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+      <button class="btn btn-sm" id="btn-print-all">طباعة كل الملصقات</button>
+    </div>
+    <div id="shelves-grid"></div>
+  </div>
+
+  <div id="view-log" style="display:none">
+    <div class="toolbar">
+      <input type="text" id="log-search" placeholder="ابحث في السجل (اسم الصنف، الموظف، القسم...)...">
+      <select id="log-filter">
+        <option value="all">كل الحركات</option>
+        <option value="in">وارد فقط (+)</option>
+        <option value="out">صادر فقط (-)</option>
+      </select>
+      <button class="btn btn-sm" id="btn-export-excel-2">⬇ تصدير كل التقارير Excel</button>
+    </div>
+    <div id="log-list"></div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'kitchen-inventory-data';
+const STOCK_PASSWORD = '2446';
+const WITHDRAW_CODE = '1252';
+let state = { items: [], logs: [] };
+let activeTab = 'inv';
+let lowOnly = false;
+let activeScanner = null;
+
+const UNITS = ['كغ','غ','لتر','مل','قطعة','علبة','كيس','صندوق'];
+const CATS = ['خضروات','لحوم وأسماك','ألبان','بهارات وتوابل','حبوب ومعلبات','مشروبات','مواد تنظيف','أدوات مطبخ','أخرى'];
+const DEPTS = ['المطبخ الرئيسي','التحضير','المخبز والحلويات','خدمة الضيافة','التنظيف','أخرى'];
+
+function uid(){ return 'id-' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+function genCode(){ let c; do{ c = String(Math.floor(1000+Math.random()*9000)); }while(state.items.some(i=>i.code===c)); return c; }
+function nowParts(){
+  const d = new Date();
+  const time = d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const day = d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+  return {ts:d.getTime(), time, day};
+}
+function fmtNum(n){ n = Math.round(n*100)/100; return n.toLocaleString('en-US'); }
+function esc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function storageAvailable(){
+  try{
+    const t = '__test__';
+    localStorage.setItem(t, '1');
+    localStorage.removeItem(t);
+    return true;
+  }catch(e){ return false; }
+}
+const HAS_STORAGE = storageAvailable();
+
+function loadData(){
+  if(!HAS_STORAGE){
+    alert('تعذّر الوصول إلى التخزين المحلي في هذا المتصفح (قد يكون في وضع التصفح الخاص، أو التخزين معطّل). لن يتم حفظ أي تغييرات في هذه الجلسة.');
+  } else {
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed && typeof parsed === 'object'){
+          state = parsed;
+          state.items = Array.isArray(state.items) ? state.items : [];
+          state.logs = Array.isArray(state.logs) ? state.logs : [];
+        }
+      }
+    }catch(e){
+      console.error('تعذر قراءة البيانات المحفوظة', e);
+      alert('تعذّر قراءة البيانات المحفوظة سابقًا (قد تكون تالفة). لم يتم حذف أي شيء — يمكنك استيراد نسخة احتياطية إن توفرت لديك.');
+    }
+  }
+  let migrated = false;
+  if(!state.categories || !state.categories.length){ state.categories = CATS.slice(); migrated = true; }
+  state.items.forEach(i=>{
+    if(!i.code){ i.code = genCode(); migrated = true; }
+    if(i.threshold===undefined || i.threshold===null || isNaN(i.threshold)){ i.threshold = 0; migrated = true; }
+  });
+  if(migrated) saveData();
+  render();
+  const urlCode = new URLSearchParams(location.search).get('code');
+  if(urlCode){
+    const found = state.items.find(i=>i.code===urlCode.trim());
+    if(found) openScanResultModal(found);
+  }
+}
+function saveData(){
+  if(!HAS_STORAGE) return;
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error('تعذر الحفظ', e);
+    alert('تعذّر حفظ آخر تغيير! قد تكون مساحة التخزين في المتصفح ممتلئة. خذ نسخة احتياطية فورًا لتجنّب فقدان البيانات، ثم حرّر بعض المساحة.');
+  }
+}
+function addLog({itemName, action, delta, unit, note}){
+  const {ts, time, day} = nowParts();
+  state.logs.unshift({ id: uid(), ts, time, day, itemName, action, delta, unit, note: note||'' });
+}
+
+function render(){
+  renderStats(); renderCatOptions();
+  if(activeTab==='inv') renderInventory();
+  else if(activeTab==='shelves') renderShelves();
+  else renderLog();
+}
+function renderStats(){
+  const total = state.items.length;
+  const low = state.items.filter(i => i.qty <= i.threshold).length;
+  const todayKey = new Date().toDateString();
+  const todayLogs = state.logs.filter(l => new Date(l.ts).toDateString() === todayKey).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="num">${fmtNum(total)}</div><div class="lbl">صنف في المخزون</div></div>
+    <div class="stat ${low>0?'alert':''}"><div class="num">${fmtNum(low)}</div><div class="lbl">صنف منخفض المخزون</div></div>
+    <div class="stat ok"><div class="num">${fmtNum(todayLogs)}</div><div class="lbl">حركة اليوم</div></div>`;
+}
+function renderCatOptions(){
+  const sel = document.getElementById('inv-cat');
+  const current = sel.value || 'all';
+  const cats = Array.from(new Set([...(state.categories||[]), ...state.items.map(i=>i.category)])).sort();
+  sel.innerHTML = '<option value="all">كل التصنيفات</option>' + cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = cats.includes(current) ? current : 'all';
+}
+function renderInventory(){
+  const search = document.getElementById('inv-search').value.trim().toLowerCase();
+  const cat = document.getElementById('inv-cat').value;
+  let items = state.items.filter(i=>{
+    if(search && !(i.name.toLowerCase().includes(search) || (i.code||'').includes(search))) return false;
+    if(cat!=='all' && i.category!==cat) return false;
+    if(lowOnly && i.qty > i.threshold) return false;
+    return true;
+  });
+  const grid = document.getElementById('inv-grid');
+  if(state.items.length===0){
+    grid.innerHTML = `<div class="empty"><h3>لا توجد أصناف بعد</h3><p>ابدأ بإضافة أول صنف في المخزون أو المطبخ.</p></div>`; return;
+  }
+  if(items.length===0){
+    grid.innerHTML = `<div class="empty"><h3>لا نتائج</h3><p>جرّب تغيير البحث أو الفلتر.</p></div>`; return;
+  }
+  grid.innerHTML = `<div class="grid">` + items.map(i=>{
+    const low = i.qty <= i.threshold;
+    return `
+    <div class="item-card ${low?'low':''}" data-id="${i.id}">
+      <div class="eyebrow">${esc(i.category)}</div>
+      <h3>${esc(i.name)}</h3>
+      ${low?'<div class="badge-low">مخزون منخفض</div>':''}
+      <div class="qty-row"><span class="qty">${fmtNum(i.qty)}</span><span class="unit">${i.unit}</span></div>
+      <div class="thresh">حد التنبيه: ${fmtNum(i.threshold)} ${i.unit}</div>
+      <div class="item-actions">
+        <button class="qty-btn" data-act="stockin" title="إضافة كمية (بكلمة مرور)">+</button>
+        <button class="qty-btn" data-act="withdraw" title="سحب كمية (نموذج موظف)">−</button>
+        <div class="spacer"></div>
+        <span class="icon-link" data-act="edit">تعديل</span>
+        <span class="icon-link danger" data-act="del">حذف</span>
+      </div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+function renderLog(){
+  const search = document.getElementById('log-search').value.trim().toLowerCase();
+  const filter = document.getElementById('log-filter').value;
+  let logs = state.logs.filter(l=>{
+    if(search && !(l.itemName.toLowerCase().includes(search) || (l.note||'').toLowerCase().includes(search))) return false;
+    if(filter==='in' && l.delta<0) return false;
+    if(filter==='out' && l.delta>=0) return false;
+    return true;
+  });
+  const list = document.getElementById('log-list');
+  if(state.logs.length===0){
+    list.innerHTML = `<div class="empty"><h3>لا توجد حركات بعد</h3><p>ستظهر هنا كل عملية إضافة أو سحب أو تعديل للمخزون.</p></div>`; return;
+  }
+  if(logs.length===0){
+    list.innerHTML = `<div class="empty"><h3>لا نتائج</h3><p>جرّب تغيير البحث أو الفلتر.</p></div>`; return;
+  }
+  let html = ''; let lastDay = null;
+  logs.forEach(l=>{
+    if(l.day !== lastDay){ html += `<div class="log-day">${esc(l.day)}</div>`; lastDay = l.day; }
+    const deltaCls = l.delta >= 0 ? 'pos' : 'neg';
+    const deltaStr = (l.delta>=0?'+':'') + fmtNum(l.delta) + ' ' + l.unit;
+    html += `<div class="log-row">
+      <span class="log-time">${esc(l.time)}</span>
+      <span class="log-item">${esc(l.itemName)}</span>
+      <span class="log-delta ${deltaCls}">${deltaStr}</span>
+      <span class="log-note">${esc(l.note) || '—'}</span>
+    </div>`;
+  });
+  list.innerHTML = `<div class="log-list">${html}</div>`;
+}
+
+function renderShelves(){
+  const search = document.getElementById('shelf-search').value.trim().toLowerCase();
+  const items = state.items.filter(i=> !search || i.name.toLowerCase().includes(search) || (i.code||'').includes(search));
+  const grid = document.getElementById('shelves-grid');
+  if(state.items.length===0){
+    grid.innerHTML = `<div class="empty"><h3>لا توجد أصناف بعد</h3><p>أضف صنفًا وسيظهر باركوده هنا تلقائيًا.</p></div>`; return;
+  }
+  if(items.length===0){
+    grid.innerHTML = `<div class="empty"><h3>لا نتائج</h3><p>جرّب بحثًا مختلفًا.</p></div>`; return;
+  }
+  grid.innerHTML = `<div class="shelf-grid">` + items.map(i=>`
+    <div class="shelf-card">
+      <div class="eyebrow">${esc(i.category)}</div>
+      <h3>${esc(i.name)}</h3>
+      <div class="shelf-qr" id="qr-${i.id}"></div>
+      <div class="code">${i.code}</div>
+      <span class="icon-link" data-id="${i.id}" data-act="shelf-print">طباعة</span>
+      <span class="icon-link" data-id="${i.id}" data-act="shelf-nfc">برمجة NFC</span>
+    </div>`).join('') + `</div>`;
+  items.forEach(i=>{
+    const el = document.getElementById('qr-'+i.id);
+    if(el && typeof QRCode !== 'undefined'){
+      try{ new QRCode(el, { text: i.code, width: 120, height: 120 }); }catch(e){}
+    }
+  });
+}
+
+function printAllLabels(){
+  const items = state.items;
+  if(items.length===0){ alert('لا توجد أصناف لطباعتها.'); return; }
+  const w = window.open('', '_blank', 'width=700,height=800');
+  if(!w){ alert('يرجى السماح بالنوافذ المنبثقة للطباعة.'); return; }
+  let body = '';
+  items.forEach(i=>{
+    const el = document.getElementById('qr-'+i.id);
+    const img = el ? (el.querySelector('img') || el.querySelector('canvas')) : null;
+    const src = img ? (img.tagName==='CANVAS' ? img.toDataURL() : img.src) : '';
+    body += `<div style="display:inline-block;width:180px;text-align:center;padding:14px;border:1px solid #ccc;border-radius:8px;margin:8px">
+      <div style="font-weight:bold;margin-bottom:2px">${esc(i.name)}</div>
+      <div style="color:#666;font-size:12px;margin-bottom:8px">${esc(i.category)}</div>
+      ${src ? `<img src="${src}"/>` : ''}
+      <div style="font-family:monospace;font-size:16px;letter-spacing:1px;margin-top:8px">${i.code}</div>
+    </div>`;
+  });
+  w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ملصقات الرفوف</title></head><body style="font-family:sans-serif;padding:16px">${body}</body></html>`);
+  w.document.close();
+  setTimeout(()=> w.print(), 400);
+}
+
+document.getElementById('shelf-search').addEventListener('input', renderShelves);
+document.getElementById('shelves-grid').addEventListener('click', (e)=>{
+  const item = state.items.find(i=>i.id===e.target.dataset.id);
+  if(!item) return;
+  if(e.target.dataset.act === 'shelf-print') printLabel(item);
+  else if(e.target.dataset.act === 'shelf-nfc') openNfcWriteModal(item);
+});
+function exportToExcel(){
+  if(typeof XLSX === 'undefined'){
+    alert('تعذّر تحميل مكتبة تصدير Excel. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.');
+    return;
+  }
+  if(state.items.length===0 && state.logs.length===0){
+    alert('لا توجد بيانات لتصديرها بعد.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+
+  const invRows = state.items.map(i=>({
+    'اسم الصنف': i.name,
+    'التصنيف': i.category,
+    'الرمز': i.code,
+    'الكمية الحالية': i.qty,
+    'الوحدة': i.unit,
+    'حد التنبيه': i.threshold,
+    'الحالة': i.qty <= i.threshold ? 'منخفض' : 'طبيعي'
+  }));
+  const wsInv = XLSX.utils.json_to_sheet(invRows.length ? invRows : [{'اسم الصنف':'لا توجد أصناف'}]);
+  XLSX.utils.book_append_sheet(wb, wsInv, 'المخزون الحالي');
+
+  const lowRows = state.items.filter(i=>i.qty<=i.threshold).map(i=>({
+    'اسم الصنف': i.name,
+    'التصنيف': i.category,
+    'الرمز': i.code,
+    'الكمية الحالية': i.qty,
+    'الوحدة': i.unit,
+    'حد التنبيه': i.threshold,
+    'النقص': Math.max(0, i.threshold - i.qty)
+  }));
+  const wsLow = XLSX.utils.json_to_sheet(lowRows.length ? lowRows : [{'اسم الصنف':'لا توجد أصناف منخفضة حاليًا'}]);
+  XLSX.utils.book_append_sheet(wb, wsLow, 'أصناف منخفضة');
+
+  const logRows = state.logs.map(l=>({
+    'اليوم': l.day,
+    'الوقت': l.time,
+    'الصنف': l.itemName,
+    'نوع الحركة': l.action,
+    'الكمية': l.delta,
+    'الوحدة': l.unit,
+    'ملاحظة': l.note || ''
+  }));
+  const wsLog = XLSX.utils.json_to_sheet(logRows.length ? logRows : [{'اليوم':'لا توجد حركات بعد'}]);
+  XLSX.utils.book_append_sheet(wb, wsLog, 'سجل كل الحركات');
+
+  const today = new Date().toISOString().slice(0,10);
+  const todayLogRows = state.logs.filter(l=> new Date(l.ts).toISOString().slice(0,10)===today).map(l=>({
+    'الوقت': l.time, 'الصنف': l.itemName, 'نوع الحركة': l.action,
+    'الكمية': l.delta, 'الوحدة': l.unit, 'ملاحظة': l.note || ''
+  }));
+  const wsToday = XLSX.utils.json_to_sheet(todayLogRows.length ? todayLogRows : [{'الوقت':'لا توجد حركات اليوم'}]);
+  XLSX.utils.book_append_sheet(wb, wsToday, 'حركات اليوم');
+
+  XLSX.writeFile(wb, `تقرير-المخزون-${today}.xlsx`);
+}
+
+function exportBackupJSON(){
+  const payload = { exportedAt: new Date().toISOString(), ...state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const today = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `نسخة-احتياطية-المخزون-${today}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importBackupJSON(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    let parsed;
+    try{ parsed = JSON.parse(reader.result); }
+    catch(e){ alert('الملف المختار ليس ملف نسخة احتياطية صالح (JSON).'); return; }
+    if(!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.logs)){
+      alert('محتوى الملف لا يطابق تنسيق النسخة الاحتياطية المتوقع (items/logs).');
+      return;
+    }
+    const summary = `سيتم استبدال البيانات الحالية (${state.items.length} صنف، ${state.logs.length} حركة) بالنسخة المستوردة (${parsed.items.length} صنف، ${parsed.logs.length} حركة).\n\nيُنصح بأخذ نسخة احتياطية من البيانات الحالية أولًا إن لم تكن قد فعلت. هل تريد المتابعة؟`;
+    if(!confirm(summary)) return;
+    requirePassword('استيراد نسخة احتياطية (سيستبدل البيانات الحالية)', ()=>{
+      state = {
+        items: parsed.items,
+        logs: parsed.logs,
+        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : CATS.slice()
+      };
+      saveData();
+      render();
+      alert('تم استيراد النسخة الاحتياطية بنجاح.');
+    });
+  };
+  reader.onerror = ()=> alert('تعذّرت قراءة الملف.');
+  reader.readAsText(file);
+}
+
+document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+document.getElementById('btn-export-excel-2').addEventListener('click', exportToExcel);
+document.getElementById('btn-backup').addEventListener('click', exportBackupJSON);
+document.getElementById('btn-restore').addEventListener('click', ()=> document.getElementById('restore-file').click());
+document.getElementById('restore-file').addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0];
+  importBackupJSON(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-print-all').addEventListener('click', printAllLabels);
+document.getElementById('btn-add2').addEventListener('click', ()=> requirePassword('إضافة صنف جديد', ()=> openItemModal(null)));
+document.getElementById('btn-add-cat').addEventListener('click', openAddCategoryModal);
+document.getElementById('btn-shelf-nfc').addEventListener('click', async ()=>{
+  const status = document.getElementById('shelf-nfc-status');
+  status.style.display = 'block';
+  if(!('NDEFReader' in window)){
+    status.style.color = 'var(--rust)';
+    status.textContent = 'قراءة NFC غير مدعومة على هذا الجهاز أو المتصفح (تعمل على Chrome لأندرويد).';
+    return;
+  }
+  try{
+    const ndef = new NDEFReader();
+    await ndef.scan();
+    status.style.color = 'var(--text-dim)';
+    status.textContent = 'جاهز، قرّب هاتفك من رمز NFC الخاص بالصنف الآن...';
+    ndef.onreading = (event)=>{
+      for(const record of event.message.records){
+        try{
+          const text = new TextDecoder(record.encoding||'utf-8').decode(record.data);
+          const code = extractCode(text);
+          const item = state.items.find(i=>i.code===code);
+          if(item){
+            status.style.color = 'var(--sage)';
+            status.textContent = 'تم التعرّف على: ' + item.name;
+            openScanResultModal(item);
+          } else {
+            status.style.color = 'var(--rust)';
+            status.textContent = 'رمز غير معروف: ' + code;
+          }
+          return;
+        }catch(e){}
+      }
+    };
+  }catch(e){
+    status.style.color = 'var(--rust)';
+    status.textContent = 'تعذّر تشغيل NFC. تأكد من تفعيله في إعدادات الهاتف.';
+  }
+});
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    activeTab = t.dataset.tab;
+    document.getElementById('view-inv').style.display = activeTab==='inv' ? '' : 'none';
+    document.getElementById('view-shelves').style.display = activeTab==='shelves' ? '' : 'none';
+    document.getElementById('view-log').style.display = activeTab==='log' ? '' : 'none';
+    render();
+  });
+});
+document.getElementById('inv-search').addEventListener('input', renderInventory);
+document.getElementById('inv-cat').addEventListener('change', renderInventory);
+document.getElementById('log-search').addEventListener('input', renderLog);
+document.getElementById('log-filter').addEventListener('change', renderLog);
+document.getElementById('inv-lowonly').addEventListener('click', function(){
+  lowOnly = !lowOnly; this.classList.toggle('on', lowOnly); renderInventory();
+});
+document.getElementById('inv-grid').addEventListener('click', (e)=>{
+  const card = e.target.closest('.item-card'); if(!card) return;
+  const item = state.items.find(i=>i.id===card.dataset.id); if(!item) return;
+  const act = e.target.dataset.act;
+  if(act==='stockin') requirePassword('إضافة كمية إلى "'+item.name+'"', ()=> openStockInModal(item));
+  else if(act==='withdraw') openWithdrawModal(item);
+  else if(act==='edit') openItemModal(item);
+  else if(act==='del') requirePassword('حذف "'+item.name+'"', ()=> openDeleteConfirm(item));
+  else if(act==='print') printLabel(item);
+  else if(act==='nfcwrite') openNfcWriteModal(item);
+});
+document.getElementById('btn-add').addEventListener('click', ()=> requirePassword('إضافة صنف جديد', ()=> openItemModal(null)));
+document.getElementById('btn-scan').addEventListener('click', openScanModal);
+
+function closeModal(){
+  if(activeScanner){
+    try{ activeScanner.stop().then(()=>activeScanner.clear()).catch(()=>{}); }catch(e){}
+    activeScanner = null;
+  }
+  const ov = document.querySelector('.overlay');
+  if(ov) ov.remove();
+}
+
+function requirePassword(title, onSuccess){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>كلمة المرور مطلوبة</h2>
+      <p class="desc">${title}</p>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="p-pass" inputmode="numeric" placeholder="••••">
+        <div class="err" id="p-err">كلمة المرور غير صحيحة</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="p-cancel">إلغاء</button>
+        <button class="btn btn-primary" id="p-ok">تأكيد</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const input = document.getElementById('p-pass');
+  input.focus();
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('p-cancel').addEventListener('click', closeModal);
+  function attempt(){
+    if(input.value.trim() === STOCK_PASSWORD){ closeModal(); onSuccess(); }
+    else document.getElementById('p-err').classList.add('show');
+  }
+  document.getElementById('p-ok').addEventListener('click', attempt);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') attempt(); });
+}
+
+function openItemModal(item){
+  closeModal();
+  const isEdit = !!item;
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>${isEdit ? 'تعديل بيانات الصنف' : 'إضافة صنف جديد'}</h2>
+      ${isEdit ? '<p class="desc">لتغيير الكمية استخدم أزرار الإضافة أو السحب على البطاقة.</p>' : ''}
+      <div class="field">
+        <label>اسم الصنف</label>
+        <input type="text" id="f-name" value="${isEdit ? esc(item.name) : ''}" placeholder="مثال: طماطم">
+        <div class="err" id="err-name">أدخل اسم الصنف</div>
+      </div>
+      <div class="field">
+        <label>التصنيف</label>
+        <input type="text" id="f-cat" list="cat-list" value="${isEdit ? esc(item.category) : ''}" placeholder="اختر أو اكتب تصنيفًا">
+        <datalist id="cat-list">${state.categories.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+      </div>
+      <div class="field-row">
+        ${!isEdit ? `<div class="field">
+          <label>الكمية الابتدائية</label>
+          <input type="number" id="f-qty" value="" step="any" min="0">
+          <div class="err" id="err-qty">أدخل كمية صحيحة</div>
+        </div>` : ''}
+        <div class="field">
+          <label>الوحدة</label>
+          <input type="text" id="f-unit" list="unit-list" value="${isEdit ? esc(item.unit) : 'كغ'}">
+          <datalist id="unit-list">${UNITS.map(u=>`<option value="${u}">`).join('')}</datalist>
+        </div>
+      </div>
+      <div class="field">
+        <label>حد التنبيه (منخفض عند)</label>
+        <input type="number" id="f-thresh" value="${isEdit ? item.threshold : ''}" step="any" min="0">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="f-cancel">إلغاء</button>
+        <button class="btn btn-primary" id="f-save">${isEdit?'حفظ التعديلات':'إضافة'}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('f-cancel').addEventListener('click', closeModal);
+  document.getElementById('f-save').addEventListener('click', ()=>{
+    const name = document.getElementById('f-name').value.trim();
+    const cat = document.getElementById('f-cat').value.trim() || 'أخرى';
+    const unit = document.getElementById('f-unit').value.trim() || 'قطعة';
+    const thresh = parseFloat(document.getElementById('f-thresh').value);
+    let ok = true;
+    if(!name){ document.getElementById('err-name').classList.add('show'); ok=false; } else document.getElementById('err-name').classList.remove('show');
+    const finalThresh = isNaN(thresh) ? 0 : thresh;
+    if(isEdit){
+      if(!ok) return;
+      item.name = name; item.category = cat; item.unit = unit; item.threshold = finalThresh;
+    } else {
+      const qty = parseFloat(document.getElementById('f-qty').value);
+      if(isNaN(qty) || qty<0){ document.getElementById('err-qty').classList.add('show'); ok=false; } else document.getElementById('err-qty').classList.remove('show');
+      if(!ok) return;
+      const newItem = { id: uid(), code: genCode(), name, category:cat, qty, unit, threshold: finalThresh };
+      state.items.push(newItem);
+      addLog({itemName:name, action:'إنشاء', delta: qty, unit, note:'صنف جديد برمز '+newItem.code});
+    }
+    saveData(); closeModal(); render();
+  });
+}
+
+function openStockInModal(item){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>إضافة كمية — ${esc(item.name)}</h2>
+      <div class="field">
+        <label>الكمية (${item.unit})</label>
+        <input type="number" id="s-amount" min="0" step="any" placeholder="0">
+        <div class="err" id="err-s-amount">أدخل كمية أكبر من صفر</div>
+      </div>
+      <div class="field">
+        <label>ملاحظة (اختياري)</label>
+        <input type="text" id="s-note" placeholder="مثال: توريد جديد من المورد">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="s-cancel">إلغاء</button>
+        <button class="btn btn-primary" id="s-save">تأكيد الإضافة</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('s-cancel').addEventListener('click', closeModal);
+  document.getElementById('s-save').addEventListener('click', ()=>{
+    const amt = parseFloat(document.getElementById('s-amount').value);
+    if(isNaN(amt) || amt<=0){ document.getElementById('err-s-amount').classList.add('show'); return; }
+    const note = document.getElementById('s-note').value.trim();
+    item.qty = Math.round((item.qty + amt)*100)/100;
+    addLog({itemName:item.name, action:'وارد', delta: amt, unit:item.unit, note});
+    saveData(); closeModal(); render();
+  });
+}
+
+function openWithdrawModal(item){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>نموذج سحب — ${esc(item.name)}</h2>
+      <p class="desc">متوفر حاليًا: ${fmtNum(item.qty)} ${item.unit}</p>
+      <div class="field">
+        <label>اسم الموظف</label>
+        <input type="text" id="w-name" placeholder="اسمك الكامل">
+        <div class="err" id="err-w-name">أدخل اسم الموظف</div>
+      </div>
+      <div class="field">
+        <label>القسم المستلِم</label>
+        <input type="text" id="w-dept" list="dept-list" placeholder="اختر أو اكتب القسم">
+        <datalist id="dept-list">${DEPTS.map(d=>`<option value="${d}">`).join('')}</datalist>
+        <div class="err" id="err-w-dept">أدخل القسم</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>الكمية (${item.unit})</label>
+          <input type="number" id="w-amount" min="0" step="any" placeholder="0">
+          <div class="err" id="err-w-amount">أدخل كمية أكبر من صفر</div>
+        </div>
+        <div class="field">
+          <label>رمز السحب</label>
+          <input type="password" id="w-code" inputmode="numeric" placeholder="••••">
+          <div class="err" id="err-w-code">رمز السحب غير صحيح</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>ملاحظة (اختياري)</label>
+        <input type="text" id="w-note" placeholder="مثال: طلب طبق اليوم">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="w-cancel">إلغاء</button>
+        <button class="btn btn-primary" id="w-save">تأكيد السحب</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('w-cancel').addEventListener('click', closeModal);
+  document.getElementById('w-save').addEventListener('click', ()=>{
+    const name = document.getElementById('w-name').value.trim();
+    const dept = document.getElementById('w-dept').value.trim();
+    const amt = parseFloat(document.getElementById('w-amount').value);
+    const code = document.getElementById('w-code').value.trim();
+    const note = document.getElementById('w-note').value.trim();
+    let ok = true;
+    document.getElementById('err-w-name').classList.toggle('show', !name); if(!name) ok=false;
+    document.getElementById('err-w-dept').classList.toggle('show', !dept); if(!dept) ok=false;
+    const badAmt = isNaN(amt) || amt<=0;
+    document.getElementById('err-w-amount').classList.toggle('show', badAmt); if(badAmt) ok=false;
+    const badCode = code !== WITHDRAW_CODE;
+    document.getElementById('err-w-code').classList.toggle('show', badCode); if(badCode) ok=false;
+    if(!ok) return;
+    item.qty = Math.max(0, Math.round((item.qty - amt)*100)/100);
+    const fullNote = `الموظف: ${name} | القسم: ${dept}` + (note ? ` | ${note}` : '');
+    addLog({itemName:item.name, action:'سحب', delta: -amt, unit:item.unit, note: fullNote});
+    saveData(); closeModal(); render();
+  });
+}
+
+function openDeleteConfirm(item){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>حذف "${esc(item.name)}"؟</h2>
+      <p class="desc">سيتم حذف الصنف من المخزون. سجل حركاته السابقة سيبقى محفوظًا.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="d-cancel">إلغاء</button>
+        <button class="btn" style="border-color:var(--rust);color:var(--rust)" id="d-confirm">حذف نهائيًا</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('d-cancel').addEventListener('click', closeModal);
+  document.getElementById('d-confirm').addEventListener('click', ()=>{
+    addLog({itemName:item.name, action:'حذف', delta: -item.qty, unit:item.unit, note:'تم حذف الصنف من المخزون'});
+    state.items = state.items.filter(i=>i.id!==item.id);
+    saveData(); closeModal(); render();
+  });
+}
+
+function extractCode(text){
+  text = (text||'').trim();
+  if(/^https?:\/\//i.test(text)){
+    try{
+      const u = new URL(text);
+      const c = u.searchParams.get('code');
+      if(c) return c.trim();
+    }catch(e){}
+  }
+  return text;
+}
+
+function lookupByCode(rawCode){
+  const code = extractCode(rawCode);
+  const item = state.items.find(i=>i.code===code);
+  const err = document.getElementById('scan-err');
+  if(!item){ if(err) err.classList.add('show'); return; }
+  closeModal();
+  openScanResultModal(item);
+}
+
+function openScanResultModal(item){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>${esc(item.name)}</h2>
+      <p class="desc">الرمز ${esc(item.code)} · المتوفر حاليًا ${fmtNum(item.qty)} ${item.unit}</p>
+      <div class="modal-actions" style="justify-content:space-between">
+        <button class="btn" id="sr-in">+ إضافة كمية</button>
+        <button class="btn btn-primary" id="sr-out">سحب كمية</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('sr-out').addEventListener('click', ()=> openWithdrawModal(item));
+  document.getElementById('sr-in').addEventListener('click', ()=> requirePassword('إضافة كمية إلى "'+item.name+'"', ()=> openStockInModal(item)));
+}
+
+function openAddCategoryModal(){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>إضافة تصنيف جديد</h2>
+      <div class="field">
+        <label>اسم التصنيف</label>
+        <input type="text" id="c-name" placeholder="مثال: مقبلات">
+        <div class="err" id="err-c-name">أدخل اسم التصنيف</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="c-cancel">إلغاء</button>
+        <button class="btn btn-primary" id="c-save">إضافة</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const input = document.getElementById('c-name');
+  input.focus();
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('c-cancel').addEventListener('click', closeModal);
+  function save(){
+    const name = input.value.trim();
+    if(!name){ document.getElementById('err-c-name').classList.add('show'); return; }
+    if(!state.categories.some(c=>c.toLowerCase()===name.toLowerCase())){
+      state.categories.push(name);
+      saveData();
+    }
+    closeModal(); render();
+  }
+  document.getElementById('c-save').addEventListener('click', save);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') save(); });
+}
+
+function openNfcWriteModal(item){
+  closeModal();
+  const supported = 'NDEFReader' in window;
+  const isSecure = location.protocol === 'https:';
+  const url = location.origin + location.pathname + '?code=' + item.code;
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>برمجة رمز NFC — ${esc(item.name)}</h2>
+      ${(!supported || !isSecure) ? `
+        <p class="desc">الكتابة على NFC من داخل التطبيق تحتاج متصفح Chrome على أندرويد، وأن يكون هذا الملف مستضافًا على رابط https حقيقي (وليس ملفًا محليًا). بعد استضافته يمكنك العودة لبرمجة الرمز مباشرة، أو استخدام تطبيق خارجي مثل "NFC Tools" لكتابة الرابط التالي يدويًا:</p>
+        <div class="field"><input type="text" readonly value="${url}" onclick="this.select()"></div>
+      ` : `
+        <p class="desc">قرّب رمز NFC الفارغ من ظهر الهاتف الآن، وانتظر رسالة التأكيد.</p>
+        <div class="err" id="nfc-status" style="display:block;color:var(--text-dim)">بانتظار تقريب الرمز...</div>
+      `}
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="nfc-close">إغلاق</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('nfc-close').addEventListener('click', closeModal);
+  if(supported && isSecure){
+    (async ()=>{
+      try{
+        const ndef = new NDEFReader();
+        await ndef.write({ records: [{ recordType: 'url', data: url }] });
+        const s = document.getElementById('nfc-status');
+        if(s){ s.style.color = 'var(--sage)'; s.textContent = 'تمت برمجة الرمز بنجاح. الآن أي هاتف يقرّبه سيفتح هذا الصنف مباشرة.'; }
+      }catch(e){
+        const s = document.getElementById('nfc-status');
+        if(s){ s.style.color = 'var(--rust)'; s.textContent = 'تعذّرت البرمجة. تأكد من تفعيل NFC وقرّب الرمز مرة أخرى.'; }
+      }
+    })();
+  }
+}
+
+function openScanModal(){
+  closeModal();
+  const hasNfc = 'NDEFReader' in window;
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="modal">
+      <h2>مسح رمز الرف</h2>
+      <p class="desc">وجّه الكاميرا نحو ملصق QR على الرف، أو استخدم NFC، أو أدخل الرمز يدويًا.</p>
+      <div id="scan-reader"></div>
+      ${hasNfc ? `<div class="nfc-row"><button class="btn" id="scan-nfc" style="width:100%">قراءة عبر NFC</button></div>` : ''}
+      <div class="scan-divider">أو أدخل الرمز يدويًا</div>
+      <div class="field">
+        <input type="text" id="scan-manual" inputmode="numeric" placeholder="مثال: 4821">
+        <div class="err show" id="scan-err" style="display:none">لم يتم العثور على صنف بهذا الرمز</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="scan-cancel">إغلاق</button>
+        <button class="btn btn-primary" id="scan-go">بحث</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(); });
+  document.getElementById('scan-cancel').addEventListener('click', closeModal);
+  const manual = document.getElementById('scan-manual');
+  document.getElementById('scan-go').addEventListener('click', ()=> lookupByCode(manual.value));
+  manual.addEventListener('keydown', (e)=>{ if(e.key==='Enter') lookupByCode(manual.value); });
+  manual.addEventListener('input', ()=> document.getElementById('scan-err').classList.remove('show'));
+
+  if(hasNfc){
+    document.getElementById('scan-nfc').addEventListener('click', async ()=>{
+      try{
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        ndef.onreading = (event)=>{
+          for(const record of event.message.records){
+            try{
+              const text = new TextDecoder(record.encoding||'utf-8').decode(record.data);
+              lookupByCode(extractCode(text));
+              return;
+            }catch(e){}
+          }
+        };
+      }catch(e){
+        document.getElementById('scan-err').textContent = 'تعذّر تشغيل NFC على هذا الجهاز';
+        document.getElementById('scan-err').classList.add('show');
+      }
+    });
+  }
+
+  if(typeof Html5Qrcode !== 'undefined'){
+    try{
+      activeScanner = new Html5Qrcode('scan-reader');
+      activeScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: 200 },
+        (decodedText)=> lookupByCode(decodedText),
+        ()=>{}
+      ).catch(()=>{
+        document.getElementById('scan-reader').innerHTML = '<div style="color:var(--text-dim);font-size:12.5px;padding:16px;text-align:center">تعذّر الوصول إلى الكاميرا. استخدم الإدخال اليدوي أدناه.</div>';
+      });
+    }catch(e){
+      document.getElementById('scan-reader').innerHTML = '<div style="color:var(--text-dim);font-size:12.5px;padding:16px;text-align:center">الماسح غير متاح. استخدم الإدخال اليدوي أدناه.</div>';
+    }
+  } else {
+    document.getElementById('scan-reader').innerHTML = '<div style="color:var(--text-dim);font-size:12.5px;padding:16px;text-align:center">تعذّر تحميل مكوّن الكاميرا. استخدم الإدخال اليدوي أدناه.</div>';
+  }
+}
+
+function printLabel(item){
+  const holder = document.createElement('div');
+  holder.style.position = 'fixed'; holder.style.left = '-9999px';
+  document.body.appendChild(holder);
+  try{
+    new QRCode(holder, { text: item.code, width: 180, height: 180 });
+  }catch(e){}
+  setTimeout(()=>{
+    const img = holder.querySelector('img') || holder.querySelector('canvas');
+    const src = img ? (img.tagName==='CANVAS' ? img.toDataURL() : img.src) : '';
+    const w = window.open('', '_blank', 'width=320,height=420');
+    if(!w){
+      holder.remove();
+      alert('يرجى السماح بالنوافذ المنبثقة لطباعة الملصق.');
+      return;
+    }
+    w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ملصق ${esc(item.name)}</title></head>
+      <body style="font-family:sans-serif;text-align:center;padding:24px">
+        <h2 style="margin-bottom:4px">${esc(item.name)}</h2>
+        <p style="color:#666;margin-top:0">${esc(item.category)}</p>
+        ${src ? `<img src="${src}" style="margin:12px 0"/>` : ''}
+        <p style="font-family:monospace;font-size:22px;letter-spacing:2px">${item.code}</p>
+      </body></html>`);
+    w.document.close();
+    holder.remove();
+    setTimeout(()=> w.print(), 300);
+  }, 250);
+}
+
+loadData();
+</script>
+</body>
+</html>
